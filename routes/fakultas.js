@@ -1,13 +1,10 @@
 const express = require('express');
-const createBoardingRoomsSummaryController = require('../controllers/wakilController');
+const fakultasController = require('../controllers/fakultasController');
+const { protect, adminOnly } = require('../middlewares/authMiddleware');
 
-function createBoardingRoomsSummaryRouter({ getRooms } = {}) {
-  const router = express.Router();
-  const controller = createBoardingRoomsSummaryController({ getRooms });
+const router = express.Router();
 
-  router.get('/', controller.getSummary);
+router.get('/', fakultasController.list);
+router.post('/', protect, adminOnly, fakultasController.create);
 
-  return router;
-}
-
-module.exports = createBoardingRoomsSummaryRouter;
+module.exports = router;

@@ -1,23 +1,18 @@
 const express = require('express');
-const createBoardingRoomsController = require('../controllers/kandidatController');
-const createkandidatV2Router = require('./wakil');
-const cekApiKey = require('../middlewares/cekApiKey');
+const kandidatController = require('../controllers/kandidatController');
+const { protect, adminOnly } = require('../middlewares/authMiddleware');
 
-function createkandidatRouter({ apiKey, roomModel } = {}) {
-  const router = express.Router();
-  const controller = createkandidatController(roomModel);
+const router = express.Router();
 
-  router.use(cekApiKey(apiKey));
-  router.get('/', controller.list);
-  router.use('/summary', createkandidatV2Router({
-    getRooms: controller.getRooms,
-  }));
-  router.get('/:id', controller.getById);
-  router.post('/', controller.create);
-  router.put('/:id', controller.update);
-  router.delete('/:id', controller.delete);
+// Publik (siap dipakai Kuis 2 tanpa login)
+router.get('/', kandidatController.list);
+router.get('/:id', kandidatController.getById);
 
-  return router;
-}
+// Wajib Login (Tugas 4)
+router.post('/', protect, kandidatController.create);
+router.put('/:id', protect, kandidatController.update);
 
-module.exports = createBoardingRoomsRouter;
+// Wajib Login + Khusus Admin (Tugas 4)
+router.delete('/:id', protect, adminOnly, kandidatController.remove);
+
+module.exports = router;

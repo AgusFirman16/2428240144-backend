@@ -1,45 +1,50 @@
 const mongoose = require('mongoose');
-const { subscribe } = require('../app');
-const kandidat = ['putra', 'putri', 'campur'];
+
 const kandidatSchema = new mongoose.Schema(
   {
-    id: {
-      type: Number,
-      required: true,
-      unique: true,
-      min: 1,
-    },
     noUrut: {
       type: String,
-      required: [true, 'Field nomorUrurt wajib diisi'],
+      required: [true, 'Nomor urut wajib diisi'],
       trim: true,
       unique: true,
     },
     nama: {
       type: String,
-      required: [true, 'Field tipe wajib diisi'],
-      enum: {
-        values: nama,
-        message: 'Field nama harus berisi putra, putri, atau campur',
-      },
+      required: [true, 'Nama calon ketua wajib diisi'],
+      trim: true,
+    },
+    wakil: {
+      type: String,
+      required: [true, 'Nama calon wakil wajib diisi'],
+      trim: true,
     },
     jumlahPendukung: {
       type: Number,
-      required: [true, 'Field hargaPerBulan wajib diisi'],
-      min: [0, 'Field hargaPerBulan tidak boleh negatif'],
+      required: [true, 'Jumlah pendukung wajib diisi'],
+      min: [0, 'Jumlah pendukung tidak boleh negatif'],
+      default: 0,
     },
     jalur: {
       type: [String],
       default: [],
     },
-    wakil: {
-      type: subscribe,
-      default: true,
+    profil: {
+      visi: {
+        type: String,
+        required: [true, 'Visi kandidat wajib diisi'],
+        trim: true,
+      },
+      misi: {
+        type: String,
+        required: [true, 'Misi kandidat wajib diisi'],
+        trim: true,
+      },
     },
     fakultasId: {
-      type: Object
-      required: [true, 'Field fakultasId wajib diisi'],
-    }
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Fakultas',
+      required: [true, 'Fakultas wajib dipilih'],
+    },
   },
   {
     timestamps: true,
@@ -47,8 +52,4 @@ const kandidatSchema = new mongoose.Schema(
   }
 );
 
-// Koleksi di MongoDB akan bernama "boardingrooms".
-const kandidat = mongoose.model('kandidat', kandidatSchema);
-
-module.exports = kandidat;
-module.exports.kandidat = kandidat;
+module.exports = mongoose.model('Kandidat', kandidatSchema);

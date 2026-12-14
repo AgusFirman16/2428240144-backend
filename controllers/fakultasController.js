@@ -1,23 +1,27 @@
-const createBoardingRoomsSummaryModel = require('../models/BoardingRoomsSummaryModel');
+const Fakultas = require('../models/fakultas');
 
-function createBoardingRoomsSummaryController({
-  getRooms,
-  summaryModel = createBoardingRoomsSummaryModel(),
-} = {}) {
-  if (typeof getRooms !== 'function') {
-    throw new TypeError('getRooms harus berupa fungsi');
+exports.list = async (req, res, next) => {
+  try {
+    const data = await Fakultas.find().sort({ kode: 1 });
+    return res.status(200).json({
+      status: 'success',
+      message: 'Daftar fakultas berhasil diambil',
+      data,
+    });
+  } catch (err) {
+    return next(err);
   }
+};
 
-  return {
-    async getSummary(req, res) {
-      const summary = summaryModel.summarize(await getRooms());
-      return res.json({
-        status: 'success',
-        message: 'Ringkasan kamar kos berhasil diambil',
-        data: summary,
-      });
-    },
-  };
-}
-
-module.exports = createBoardingRoomsSummaryController;
+exports.create = async (req, res, next) => {
+  try {
+    const fakultas = await Fakultas.create(req.body);
+    return res.status(201).json({
+      status: 'success',
+      message: 'Fakultas berhasil ditambahkan',
+      data: fakultas,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};

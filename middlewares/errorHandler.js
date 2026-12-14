@@ -1,37 +1,44 @@
-// Format semua respons error dibuat seragam: { status, message, data }.
-function kirimError(res, status, message) {
-  return res.status(status).json({ status: 'error', message, data: null });
-}
-
-function errorHttp(status, message) {
-  const err = new Error(message);
-  err.status = status;
-  return err;
-}
-
-function notFoundHandler(req, res) {
-  return kirimError(res, 404, 'Endpoint tidak ditemukan');
-}
-
-// eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
   if (err.type === 'entity.parse.failed') {
-    return kirimError(res, 400, 'Format JSON tidak valid');
+    return res.status(400).json({
+      status: 'error',
+      message: 'Format JSON tidak valid',
+      data: null,
+    });
   }
+
   if (err.name === 'ValidationError') {
-    return kirimError(res, 400, Object.values(err.errors)[0].message);
+    const firstMessage = Object.values(err.errors)[0]?.message || 'Data tidak valid';
+    return res.status(400).json({
+      status: 'error',
+      message: firstMessage,
+      data: null,
+    });
   }
+
+  if (err.name === 'CastError') {
+    return res.status(400).json({
+      status: 'error',
+      message: `Format ID tidak valid untuk field ${err.path}`,
+      data: null,
+    });
+  }
+
   if (err.code === 11000) {
-    return kirimError(res, 409, 'Nomor kamar sudah terdaftar');
+    const duplicateField = Object.keys(err.keyValue || {})[0] || 'Data';
+    return res.status(409).json({
+      status: 'error',
+      message: `${duplicateField} sudah terdaftar`,
+      data: null,
+    });
   }
 
-  const status = err.status || 500;
-  if (status === 500) {
-    console.error(err.stack);
-    return kirimError(res, 500, 'Terjadi kesalahan pada server');
-  }
-
-  return kirimError(res, status, err.message);
+  console.error(err.stack || err);
+  return res.status(500).json({
+    status: 'error',
+    message: 'Terjadi kesalahan pada server',
+    data: null,
+  });
 }
 
-module.exports = { errorHttp, kirimError, notFoundHandler, errorHandler };
+module.exports = errorHandler;

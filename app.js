@@ -2,40 +2,54 @@ require('dotenv').config();
 
 const express = require('express');
 const mongoose = require('mongoose');
-const createkandidatouter = require('./routes/kandidat');
-const kandidat = require('./models/kandidat');
+const cors = require('cors');
+
+const authRoutes = require('./routes/auth');
+const fakultasRoutes = require('./routes/fakultas');
+const kandidatRoutes = require('./routes/kandidat');
+const errorHandler = require('./middlewares/errorHandler');
 
 const PORT = process.env.PORT || 3000;
 
-function createApp({
-  apiKey = process.env.API_KEY,
-  roomModel = BoardingRoom,
-} = {}) {
+function createApp() {
   const app = express();
 
+  app.use(
+    cors({
+      origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+      credentials: true,
+    })
+  );
   app.use(express.json());
 
   app.get('/', (req, res) => {
     res.json({
-      nama: 'Agus Firman',
-      nim: '2428240144',
-      topik: 26,
-      resource: 'Pemilihan Raya Kampus (Kandidat)',
-      endpoints: [
-        'GET /kandidat',
-        'GET /kandidat?page=1&limit=10',
-        'GET /kandidat?sort=nomorKamar&fields=id,nomorkandidat',
-        'GET /kandidat/V2',
-        'GET /kandidat/:id',
-        'POST /kandidat',
-        'PUT /kandidat/:id',
-        'DELETE /kandidat/:id',
-        'GET /kandidat?tipe=putri',
-      ],
+      status: 'success',
+      message: 'API Pemilihan Raya Kampus aktif',
+      data: {
+        nama: 'Agus Firman',
+        nim: '2428240144',
+        topik: 26,
+        resource: 'Pemilihan Raya Kampus (Kandidat)',
+        endpoints: [
+          'POST /api/auth/register',
+          'POST /api/auth/login',
+          'GET /api/auth/me',
+          'GET /api/fakultas',
+          'POST /api/fakultas (admin)',
+          'GET /api/kandidat',
+          'GET /api/kandidat/:id',
+          'POST /api/kandidat (auth)',
+          'PUT /api/kandidat/:id (auth)',
+          'DELETE /api/kandidat/:id (admin)',
+        ],
+      },
     });
   });
 
-  app.use('/kandidat', createkandidatRouter({ apiKey, roomModel }));
+  app.use('/api/auth', authRoutes);
+  app.use('/api/fakultas', fakultasRoutes);
+  app.use('/api/kandidat', kandidatRoutes);
 
   app.use((req, res) => {
     res.status(404).json({
@@ -45,61 +59,33 @@ function createApp({
     });
   });
 
-  app.use((err, req, res, next) => {
-    if (err.type === 'entity.parse.failed') {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Format JSON tidak valid',
-        data: null,
-      });
-    }
-    if (err.name === 'ValidationError') {
-      return res.status(400).json({
-        status: 'error',
-        message: Object.values(err.errors)[0].message,
-        data: null,
-      });
-    }
-    if (err.code === 11000) {
-      return res.status(409).json({
-        status: 'error',
-        message: 'Nomor kamar atau id sudah terdaftar',
-        data: null,
-      });
-    }
-
-    console.error(err.stack);
-    return res.status(500).json({
-      status: 'error',
-      message: 'Terjadi kesalahan pada server',
-      data: null,
-    });
-  });
+  app.use(errorHandler);
 
   return app;
 }
 
 async function startServer() {
   if (!process.env.DB_URI) {
-    throw new Error('DB_URI belum dikonfigurasi');
+    throw new Error('DB_URI belum dikonfigurasi di .env');
+  }
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET belum dikonfigurasi di .env');
   }
 
   await mongoose.connect(process.env.DB_URI);
+  console.log('Terhubung ke MongoDB');
+
   const app = createApp();
   return app.listen(PORT, () => {
     console.log(`Server berjalan di http://localhost:${PORT}`);
   });
 }
 
-const app = createApp();
-
 if (require.main === module) {
   startServer().catch((err) => {
-    console.error(`Gagal memulai server MongoDB (${err.name || 'Error'}${err.code ? `, kode ${err.code}` : ''})`);
+    console.error('Gagal memulai server:', err.message);
     process.exitCode = 1;
   });
 }
 
-module.exports = app;
-module.exports.createApp = createApp;
-module.exports.startServer = startServer;
+module.exports = createApp;
