@@ -14,9 +14,20 @@ const PORT = process.env.PORT || 3000;
 function createApp() {
   const app = express();
 
+  const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim().replace(/\/$/, ''));
+
   app.use(
     cors({
-      origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const cleanOrigin = origin.replace(/\/$/, '');
+        if (allowedOrigins.includes('*') || allowedOrigins.includes(cleanOrigin)) {
+          return callback(null, true);
+        }
+        return callback(new Error('Diblokir oleh kebijakan CORS'));
+      },
       credentials: true,
     })
   );
