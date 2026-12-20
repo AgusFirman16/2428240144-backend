@@ -11,6 +11,30 @@ const errorHandler = require('./middlewares/errorHandler');
 
 const PORT = process.env.PORT || 3000;
 
+let cachedConnection = null;
+
+async function connectDB() {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+  if (!process.env.DB_URI) {
+    throw new Error('DB_URI belum dikonfigurasi di Environment Variables');
+  }
+  if (!cachedConnection) {
+    cachedConnection = mongoose
+      .connect(process.env.DB_URI)
+      .then((conn) => {
+        console.log('Terhubung ke MongoDB');
+        return conn;
+      })
+      .catch((err) => {
+        cachedConnection = null;
+        throw err;
+      });
+  }
+  return cachedConnection;
+}
+
 function createApp() {
   const app = express();
 
@@ -58,6 +82,15 @@ function createApp() {
     });
   });
 
+  app.use('/api', async (req, res, next) => {
+    try {
+      await connectDB();
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.use('/api/auth', authRoutes);
   app.use('/api/fakultas', fakultasRoutes);
   app.use('/api/kandidat', kandidatRoutes);
@@ -75,18 +108,15 @@ function createApp() {
   return app;
 }
 
+const app = createApp();
+
 async function startServer() {
-  if (!process.env.DB_URI) {
-    throw new Error('DB_URI belum dikonfigurasi di .env');
-  }
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET belum dikonfigurasi di .env');
   }
 
-  await mongoose.connect(process.env.DB_URI);
-  console.log('Terhubung ke MongoDB');
+  await connectDB();
 
-  const app = createApp();
   return app.listen(PORT, () => {
     console.log(`Server berjalan di http://localhost:${PORT}`);
   });
@@ -99,4 +129,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = createApp;
+module.exports = app;
